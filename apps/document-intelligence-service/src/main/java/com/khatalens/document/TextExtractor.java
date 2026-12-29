@@ -13,10 +13,18 @@ final class TextExtractor {
             var msg = new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(bytes));
             return "Subject: " + msg.getSubject() + "\n" + body(msg);
         }
+        if (fileName != null && fileName.toLowerCase().matches(".*\\.(png|jpe?g)"))
+            return Ocr.read(javax.imageio.ImageIO.read(new ByteArrayInputStream(bytes)));
         try (var pdf = Loader.loadPDF(bytes)) {
             var stripper = new PDFTextStripper();
             stripper.setSortByPosition(true);
-            return stripper.getText(pdf);
+            String text = stripper.getText(pdf);
+            if (text.strip().length() >= 30) return text;
+            var renderer = new org.apache.pdfbox.rendering.PDFRenderer(pdf);
+            var scanned = new StringBuilder();
+            for (int i = 0; i < Math.min(pdf.getNumberOfPages(), 5); i++)
+                scanned.append(Ocr.read(renderer.renderImageWithDPI(i, 300))).append('\n');
+            return scanned.toString();
         }
     }
 

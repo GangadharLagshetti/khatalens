@@ -7,8 +7,9 @@
     ul{padding:0} b{font-size:1.4rem;float:right}
 </style>
 <h1>KhataLens</h1>
+<form method="post" action="/logout"><input type="hidden" name="_csrf" id="csrf"><span id="who"></span> <button>Log out</button></form>
 <p><select id="ws"><option value="personal">Personal</option><option value="business">Business</option></select>
-    <input type="file" id="f" accept=".pdf,.eml"> <button id="go">Upload invoice</button></p>
+    <input type="file" id="f" accept=".pdf,.eml,.png,.jpg,.jpeg"> <button id="go">Upload invoice</button></p>
 <p id="msg" role="status"></p><ul id="list"></ul>
 <script>
     const $=id=>document.getElementById(id);
@@ -27,9 +28,11 @@
     $('go').onclick=async()=>{
         if(!$('f').files[0]){$('msg').textContent='Choose a PDF first.';return}
         const body=new FormData();body.append('workspaceId',$('ws').value);body.append('file',$('f').files[0]);
-        const res=await fetch('/api/v1/documents',{method:'POST',body});
-        $('msg').textContent=res.ok?'Invoice uploaded.':'Upload failed. Use a text PDF or EML file under 10 MB.';
+        const res=await fetch('/api/v1/documents',{method:'POST',body,headers:{[me.header]:me.token}});
+        $('msg').textContent=res.ok?'Invoice uploaded.':'Upload failed. Use a PDF, EML or image under 10 MB. Scans need Tesseract.';
         load();
     };
+    let me;
+    fetch('/api/v1/me').then(r=>r.json()).then(m=>{me=m;$('csrf').value=m.token;$('who').textContent=m.email;});
     load();
 </script></html>
