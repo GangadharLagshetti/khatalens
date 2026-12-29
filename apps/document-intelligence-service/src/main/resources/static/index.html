@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhataLens</title>
+<style>
+    :root{color-scheme:light dark;font-family:system-ui,sans-serif}
+    body{max-width:52rem;margin:2rem auto;padding:0 1rem}
+    li{list-style:none;border-top:2px solid;padding:.8rem 0}
+    ul{padding:0} b{font-size:1.4rem;float:right}
+</style>
+<h1>KhataLens</h1>
+<p><select id="ws"><option value="personal">Personal</option><option value="business">Business</option></select>
+    <input type="file" id="f" accept=".pdf,.eml"> <button id="go">Upload invoice</button></p>
+<p id="msg" role="status"></p><ul id="list"></ul>
+<script>
+    const $=id=>document.getElementById(id);
+    async function load(){
+        const rows=await (await fetch('/api/v1/receipts?workspaceId='+$('ws').value)).json();
+        $('list').replaceChildren(...rows.map(r=>{
+            const li=document.createElement('li'),amt=document.createElement('b'),t=document.createElement('div');
+            amt.textContent=r.total==null?'No total':'₹'+r.total;
+            t.textContent=[r.merchant??r.fileName,(r.docType??'').replace('_',' ').toLowerCase(),
+                r.invoiceDate&&'dated '+r.invoiceDate,r.dueDate&&'due '+r.dueDate,r.invoiceNumber&&'ref '+r.invoiceNumber,
+                r.status==='CHECKS_PASSED'?'Checks passed':'Review: '+r.issues].filter(Boolean).join(', ');
+            li.append(amt,t);return li;}));
+        if(!rows.length)$('list').textContent='No invoices yet. Upload a PDF to start.';
+    }
+    $('ws').onchange=load;
+    $('go').onclick=async()=>{
+        if(!$('f').files[0]){$('msg').textContent='Choose a PDF first.';return}
+        const body=new FormData();body.append('workspaceId',$('ws').value);body.append('file',$('f').files[0]);
+        const res=await fetch('/api/v1/documents',{method:'POST',body});
+        $('msg').textContent=res.ok?'Invoice uploaded.':'Upload failed. Use a text PDF or EML file under 10 MB.';
+        load();
+    };
+    load();
+</script></html>

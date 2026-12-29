@@ -1,0 +1,5 @@
+services:
+  postgres:
+    image: postgres:17
+    environment: { POSTGRES_DB: kl_document_db, POSTGRES_USER: kl, POSTGRES_PASSWORD: localonly }
+    ports: ["127.0.0.1:5432:5432"]

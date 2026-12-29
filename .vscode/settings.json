@@ -1,0 +1,15 @@
+{
+  "maven.executable.path": "C:\\Tools\\apache-maven-3.9.11\\bin\\mvn.cmd",
+  "maven.terminal.useJavaHome": true,
+  "terminal.integrated.env.windows": {
+    "JAVA_HOME": "C:\\Tools\\jdk-21"
+  },
+  "java.jdt.ls.java.home": "C:\\Tools\\jdk-21",
+  "java.configuration.runtimes": [
+    {
+      "name": "JavaSE-21",
+      "path": "C:\\Tools\\jdk-21",
+      "default": true
+    }
+  ]
+}

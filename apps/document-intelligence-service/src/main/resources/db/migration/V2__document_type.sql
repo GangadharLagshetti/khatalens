@@ -1,0 +1,3 @@
+ALTER TABLE receipts ADD COLUMN doc_type VARCHAR(255);
+ALTER TABLE receipts ADD COLUMN merchant VARCHAR(255);
+ALTER TABLE receipts ADD COLUMN due_date VARCHAR(255);
