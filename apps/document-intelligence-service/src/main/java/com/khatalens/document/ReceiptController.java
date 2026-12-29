@@ -18,18 +18,24 @@ public class ReceiptController {
                           java.security.Principal user)
             throws IOException, NoSuchAlgorithmException {
         String scope = scope(user, workspaceId);
-        byte[] bytes = file.getBytes();
+        return ingest(scope, file.getOriginalFilename(), file.getBytes(), false);
+    }
+
+    /** Returns null if onlyRecognised is set and the file is not a purchase record with a total. */
+    Receipt ingest(String scope, String fileName, byte[] bytes, boolean onlyRecognised)
+            throws NoSuchAlgorithmException {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         // Uploading the same file again re-reads it with the current rules
         var r = repo.findByWorkspaceIdAndChecksum(scope, hash).orElseGet(Receipt::new);
         String text;
         try {
-            text = TextExtractor.extract(file.getOriginalFilename(), bytes);
+            text = TextExtractor.extract(fileName, bytes);
         } catch (IOException | jakarta.mail.MessagingException e) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Could not read the file. Scans and images need Tesseract.");
         }
         var p = GstParser.parse(text);
-        r.workspaceId = scope; r.checksum = hash; r.fileName = file.getOriginalFilename();
+        if (onlyRecognised && (p.docType().equals("UNKNOWN") || p.total() == null)) return null;
+        r.workspaceId = scope; r.checksum = hash; r.fileName = fileName;
         r.docType = p.docType(); r.merchant = p.merchant(); r.dueDate = p.dueDate();
         r.gstin = p.gstin(); r.invoiceNumber = p.invoiceNumber(); r.invoiceDate = p.invoiceDate();
         r.taxable = p.taxable(); r.cgst = p.cgst(); r.sgst = p.sgst(); r.igst = p.igst();
@@ -45,7 +51,7 @@ public class ReceiptController {
     }
 
     /** The owner comes from the login session, never from the request. */
-    private static String scope(java.security.Principal user, String workspace) {
+    static String scope(java.security.Principal user, String workspace) {
         if (!workspace.equals("personal") && !workspace.equals("business"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown workspace");
         return user.getName() + ":" + workspace;

@@ -10,6 +10,7 @@
 <form method="post" action="/logout"><input type="hidden" name="_csrf" id="csrf"><span id="who"></span> <button>Log out</button></form>
 <p><select id="ws"><option value="personal">Personal</option><option value="business">Business</option></select>
     <input type="file" id="f" accept=".pdf,.eml,.png,.jpg,.jpeg"> <button id="go">Upload invoice</button></p>
+<p><a href="/api/v1/gmail/connect">Connect Gmail</a> <button id="scan">Scan last 30 days</button></p>
 <p id="msg" role="status"></p><ul id="list"></ul>
 <script>
     const $=id=>document.getElementById(id);
@@ -25,6 +26,14 @@
         if(!rows.length)$('list').textContent='No invoices yet. Upload a PDF to start.';
     }
     $('ws').onchange=load;
+    $('scan').onclick=async()=>{
+        $('scan').disabled=true;$('msg').textContent='Scanning Gmail…';
+        try{
+            const res=await fetch('/api/v1/gmail/scan?workspaceId='+$('ws').value,{method:'POST',headers:{[me.header]:me.token}});
+            if(res.ok){const r=await res.json();$('msg').textContent=`Checked ${r.checked} emails, saved ${r.saved}, could not read ${r.skipped}.`;load();}
+            else $('msg').textContent=res.status===409?'Connect Gmail first.':'Scan failed. Connect Gmail again, or check the server log.';
+        }finally{$('scan').disabled=false}
+    };
     $('go').onclick=async()=>{
         if(!$('f').files[0]){$('msg').textContent='Choose a PDF first.';return}
         const body=new FormData();body.append('workspaceId',$('ws').value);body.append('file',$('f').files[0]);

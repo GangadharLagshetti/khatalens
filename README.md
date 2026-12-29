@@ -15,6 +15,12 @@ DB_URL=jdbc:postgresql://localhost:5432/kl_document_db, DB_USER=kl, DB_PASSWORD=
 Create an account at http://localhost:8083/register, then log in.
 For scans and images, install Tesseract and add it to PATH, or set TESSERACT_CMD to the program's full path.
 
+## Gmail
+In Google Cloud, enable the Gmail API, create a Web application OAuth client with redirect URI
+http://localhost:8083/api/v1/oauth/google/callback, and add yourself as a test user.
+Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the environment before starting the app.
+A scan checks up to 25 matching emails from the last 30 days.
+
 ## Not built yet
-Gmail, separate services and gateway, RabbitMQ, React, Android, AWS deployment.
+Separate services and gateway, RabbitMQ, React, Android, AWS deployment.
 No email verification or login rate limit. Keep this on your machine.

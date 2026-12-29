@@ -28,6 +28,21 @@ final class TextExtractor {
         }
     }
 
+    static java.util.Map<String, byte[]> pdfAttachments(byte[] eml) throws IOException, MessagingException {
+        var found = new java.util.LinkedHashMap<String, byte[]>();
+        collect(new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(eml)), found);
+        return found;
+    }
+
+    private static void collect(Part part, java.util.Map<String, byte[]> found) throws IOException, MessagingException {
+        if (part.isMimeType("multipart/*")) {
+            var mp = (Multipart) part.getContent();
+            for (int i = 0; i < mp.getCount(); i++) collect(mp.getBodyPart(i), found);
+        } else if (part.getFileName() != null && part.getFileName().toLowerCase().endsWith(".pdf")) {
+            found.put(part.getFileName(), part.getInputStream().readAllBytes());
+        }
+    }
+
     /** Reads the message body; attachments are skipped. */
     private static String body(Part part) throws IOException, MessagingException {
         if (Part.ATTACHMENT.equalsIgnoreCase(part.getDisposition())) return "";
